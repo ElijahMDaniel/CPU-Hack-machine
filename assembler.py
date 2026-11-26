@@ -32,97 +32,124 @@ import os
 import sys
 
 """The comp field is a c1 c2 c3 c4 c5 c6"""
-valid_comp_patterns = {'0':'0101010', 
-                       '1':'0111111',
-                       '-1':'0111010',
-                       'D':'0001100',
-                       'A':'0110000',
-                       '!D':'0001101',
-                       '!A':'0110001',
-                       '-D':'0001111',
-                       '-A':'0110011',
-                       'D+1':'0011111',
-                       'A+1':'0110111',
-                       'D-1':'0001110',
-                       'A-1':'0110010',
-                       'D+A':'0000010',
-                       'D-A':'0010011',
-                       'A-D':'0000111',
-                       'D&A':'0000000',
-                       'D|A':'0010101',
-                       'M':'1110000',
-                       '!M':'1110001',
-                       '-M':'1110011',
-                       'M+1':'1110111',
-                       'M-1':'1110010',
-                       'D+M':'1000010',
-                       'M+D':'1000010',
-                       'D-M':'1010011',
-                       'M-D':'1000111',
-                       'D&M':'1000000',
-                       'D|M':'1010101'
+valid_comp_patterns = {'0': '0101010',
+                       '1': '0111111',
+                       '-1': '0111010',
+                       'D': '0001100',
+                       'A': '0110000',
+                       '!D': '0001101',
+                       '!A': '0110001',
+                       '-D': '0001111',
+                       '-A': '0110011',
+                       'D+1': '0011111',
+                       'A+1': '0110111',
+                       'D-1': '0001110',
+                       'A-1': '0110010',
+                       'D+A': '0000010',
+                       'D-A': '0010011',
+                       'A-D': '0000111',
+                       'D&A': '0000000',
+                       'D|A': '0010101',
+                       'M': '1110000',
+                       '!M': '1110001',
+                       '-M': '1110011',
+                       'M+1': '1110111',
+                       'M-1': '1110010',
+                       'D+M': '1000010',
+                       'M+D': '1000010',
+                       'D-M': '1010011',
+                       'M-D': '1000111',
+                       'D&M': '1000000',
+                       'D|M': '1010101'
                        }
 
 """The dest bits are d1 d2 d3"""
-valid_dest_patterns = {'null':'000',
-                       'M':'001',
-                       'D':'010',
-                       'MD':'011',
-                       'A':'100',
-                       'AM':'101',
-                       'AD':'110',
-                       'AMD':'111'
+valid_dest_patterns = {'null': '000',
+                       'M': '001',
+                       'D': '010',
+                       'MD': '011',
+                       'A': '100',
+                       'AM': '101',
+                       'AD': '110',
+                       'AMD': '111'
                        }
 
 """The jump fields are j1 j2 j3"""
-valid_jmp_patterns =  {'null':'000',
-                       'JGT':'001',
-                       'JEQ':'010',
-                       'JGE':'011',
-                       'JLT':'100',
-                       'JNE':'101',
-                       'JLE':'110',
-                       'JMP':'111'
-                       }
+valid_jmp_patterns = {'null': '000',
+                      'JGT': '001',
+                      'JEQ': '010',
+                      'JGE': '011',
+                      'JLT': '100',
+                      'JNE': '101',
+                      'JLE': '110',
+                      'JMP': '111'
+                      }
+
+"""Default predefined symbols and RAM locations"""
+PREDEFINED_SYMBOLS = {'SP': 0,
+                      'LCL': 1,
+                      'ARG': 2,
+                      'THIS': 3,
+                      'THAT': 4,
+                      'R0': 0,
+                      'R1': 1,
+                      'R2': 2,
+                      'R3': 3,
+                      'R4': 4,
+                      'R5': 5,
+                      'R6': 6,
+                      'R7': 7,
+                      'R8': 8,
+                      'R9': 9,
+                      'R10': 10,
+                      'R11': 11,
+                      'R12': 12,
+                      'R13': 13,
+                      'R14': 14,
+                      'R15': 15,
+                      'SCREEN': 16384,
+                      'KBD': 24576
+                      }
 
 """Symbol table populated with predefined symbols and RAM locations"""
-symbol_table = {'SP':0,
-                'LCL':1,
-                'ARG':2,
-                'THIS':3,
-                'THAT':4,
-                'R0':0,
-                'R1':1,
-                'R2':2,
-                'R3':3,
-                'R4':4,
-                'R5':5,
-                'R6':6,
-                'R7':7,
-                'R8':8,
-                'R9':9,
-                'R10':10,
-                'R11':11,
-                'R12':12,
-                'R13':13,
-                'R14':14,
-                'R15':15,
-                'SCREEN':16384,
-                'KBD':24576
-                }
+symbol_table = dict(PREDEFINED_SYMBOLS)
+
+
+class AssemblyError(Exception):
+    """Raised when assembling a Hack assembly file fails."""
+    pass
+
+
+class Assembler:
+    """Object wrapper around the Hack two-pass assembler functions."""
+
+    def assemble_file(self, asm_file):
+        global symbol_table
+        symbol_table = dict(PREDEFINED_SYMBOLS)
+        machine_code = run_assembler(asm_file)
+        if not machine_code:
+            raise AssemblyError(f"Failed to assemble {asm_file}")
+        return machine_code
+
+    @staticmethod
+    def write(machine_code, hack_file):
+        with open(hack_file, 'w') as f:
+            for code in machine_code:
+                f.write('%s\n' % code)
+
 
 def print_intermediate_representation(ir):
     """Print intermediate representation"""
-    
+
     for i in ir:
         print()
         for key, value in i.items():
             print(key, ':', value)
 
-        
+
 def print_instruction_fields(s):
     """Print fields in instruction"""
-    
+
     print()
     for key, value in s.items():
         print(key, ':', value)
@@ -170,7 +197,7 @@ def parse(command):
     
     LABEL: (SYMBOL)
     """
-    
+
     # Data structure to hold the parsed fields for the command
     s = {}
     s['instruction_type'] = ''
@@ -180,8 +207,7 @@ def parse(command):
     s['comp'] = ''
     s['jmp'] = ''
     s['status'] = 0
-      
-    
+
     # Valid operands and operations for C-type instructions
     valid_operands = '01DMA'
     valid_operations = '+-&|'
@@ -189,8 +215,8 @@ def parse(command):
 
     accepting_states = ('START', 'A_CONSTANT', 'A_SYMBOL', 'L_END', 'C_SECOND', 'C_JUMP')
     state = 'START'
-    
-    for i,char in enumerate(command):
+
+    for i, char in enumerate(command):
         if char == '/':
             if command[i + 1:i + 2] != '/':
                 s['status'] = 1
@@ -198,9 +224,9 @@ def parse(command):
         if char in ' \t\r\n':
             continue
 
-        #checks to see if current state is start
-        #If @ then a type, if ( then l type, if char in comp_chars then c type
-        #else status = 1
+        # checks to see if current state is start
+        # If @ then a type, if ( then l type, if char in comp_chars then c type
+        # else status = 1
         if state == 'START':
             if char == '@':
                 s['instruction_type'] = 'A'
@@ -215,10 +241,10 @@ def parse(command):
             else:
                 s['status'] = 1
 
-        #checks to see if current state is A_START
-        #if all digits then A_CONSTANT
-        #if letter or any previous special characters then A_SYMBOL
-        #else status = 1
+        # checks to see if current state is A_START
+        # if all digits then A_CONSTANT
+        # if letter or any previous special characters then A_SYMBOL
+        # else status = 1
         elif state == 'A_START':
             if char.isdigit():
                 s['value'] = char
@@ -231,27 +257,27 @@ def parse(command):
             else:
                 s['status'] = 1
 
-        #checks to see if current state is A_CONSTANT
-        #if all digits then add char to value
-        #else status = 1
+        # checks to see if current state is A_CONSTANT
+        # if all digits then add char to value
+        # else status = 1
         elif state == 'A_CONSTANT':
             if char.isdigit():
                 s['value'] += char
             else:
                 s['status'] = 1
 
-        #checks to see if current state is A_SYMBOL
-        #if all digit or special character then add char to value 
-        #else status = 1
+        # checks to see if current state is A_SYMBOL
+        # if all digit or special character then add char to value 
+        # else status = 1
         elif state == 'A_SYMBOL':
             if char.isalnum() or char == '_' or char == '.' or char == '$' or char == ':':
                 s['value'] += char
             else:
                 s['status'] = 1
 
-        #checks to see if current state is L_START
-        #if letter or any special characters then state = L_SYMBOL
-        #else status = 1
+        # checks to see if current state is L_START
+        # if letter or any special characters then state = L_SYMBOL
+        # else status = 1
         elif state == 'L_START':
             if char.isalpha() or char == '_' or char == '.' or char == '$' or char == ':':
                 s['value'] = char
@@ -260,10 +286,10 @@ def parse(command):
             else:
                 s['status'] = 1
 
-        #checks to see if current state is L_SYMBOL
-        #if number or special character then char to value
-        #if ) then state = L_END
-        #else status = 1
+        # checks to see if current state is L_SYMBOL
+        # if number or special character then char to value
+        # if ) then state = L_END
+        # else status = 1
         elif state == 'L_SYMBOL':
             if char.isalnum() or char == '_' or char == '.' or char == '$' or char == ':':
                 s['value'] += char
@@ -272,16 +298,16 @@ def parse(command):
             else:
                 s['status'] = 1
 
-        #checks to see if current state is L_END
-        #if state = L_END then status = 1
+        # checks to see if current state is L_END
+        # if state = L_END then status = 1
         elif state == 'L_END':
             s['status'] = 1
 
-        #checks to see if current state is C_FIRST
-        #if char in comp_chars then add char to comp
-        #if char is = then dest = comp, comp = '', state = C_SECOND
-        #if char is ; then instruction type = J
-        #else status = 1
+        # checks to see if current state is C_FIRST
+        # if char in comp_chars then add char to comp
+        # if char is = then dest = comp, comp = '', state = C_SECOND
+        # if char is ; then instruction type = J
+        # else status = 1
         elif state == 'C_FIRST':
             if char in comp_chars:
                 s['comp'] += char
@@ -294,11 +320,11 @@ def parse(command):
                 state = 'C_JUMP'
             else:
                 s['status'] = 1
-        
-        #checks to see if current state is C_SECOND
-        #if char in comp_chars then add char to comp
-        #if char is ; then instruction type = J
-        #else status = 1
+
+        # checks to see if current state is C_SECOND
+        # if char in comp_chars then add char to comp
+        # if char is ; then instruction type = J
+        # else status = 1
         elif state == 'C_SECOND':
             if char in comp_chars:
                 s['comp'] += char
@@ -307,9 +333,9 @@ def parse(command):
             else:
                 s['status'] = 1
 
-        #checks to see if current state is C_JUMP
-        #if char in comp_chars then add char to jmp
-        #else status = 1
+        # checks to see if current state is C_JUMP
+        # if char in comp_chars then add char to jmp
+        # else status = 1
         elif state == 'C_JUMP':
             if char.isalpha():
                 s['jmp'] += char
@@ -333,7 +359,8 @@ def parse(command):
         if not valid_tokens(s):
             s['status'] = 1
     return s
-   
+
+
 def generate_machine_code(ir):
     """Generate machine code from the intermediate data structure.
 
@@ -375,11 +402,11 @@ def generate_machine_code(ir):
             machine_code.append(binary_code)
 
     return machine_code
-    
+
 
 def print_machine_code(machine_code):
     """Print generated machine code"""
-    
+
     rom_address = 0
     for code in machine_code:
         print(rom_address, ':', code)
@@ -421,7 +448,7 @@ def run_assembler(file_name):
     rom_address = 0
 
     with open(file_name, 'r') as f:
-        for line_number, command in enumerate(f, start = 1):
+        for line_number, command in enumerate(f, start=1):
             s = parse(command)
 
             if s['status'] != 0:
@@ -441,8 +468,8 @@ def run_assembler(file_name):
     machine_code = generate_machine_code(ir)
 
     return machine_code
-    
-  
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Usage: Python assembler.py file-name.asm")
@@ -452,13 +479,10 @@ if __name__ == "__main__":
         print()
         file_name_minus_extension, _ = os.path.splitext(sys.argv[1])
         output_file = file_name_minus_extension + '.hack'
-        machine_code = run_assembler(sys.argv[1])
+        machine_code = Assembler().assemble_file(sys.argv[1])
         if machine_code:
-            print('Machine code was generated successfully');
+            print('Machine code was generated successfully')
             print('Writing machine code output to file:', output_file)
-            f = open(output_file, 'w')
-            for s in machine_code:
-                f.write('%s\n' %s)
-            f.close()
+            Assembler.write(machine_code, output_file)
         else:
             print('Error generating machine code')
